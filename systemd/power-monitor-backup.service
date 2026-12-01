@@ -1,0 +1,9 @@
+[Unit]
+Description=Home Power Monitor — SQLite backup
+
+[Service]
+Type=oneshot
+User=@APP_USER@
+WorkingDirectory=@APP_DIR@
+ExecStart=@APP_DIR@/.venv/bin/python scripts/backup_db.py
+Nice=15

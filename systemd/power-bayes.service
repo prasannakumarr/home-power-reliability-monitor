@@ -1,0 +1,18 @@
+[Unit]
+Description=Home Power Monitor — nightly Bayesian analysis (PyMC) for the dashboard
+After=power-monitor.service
+
+[Service]
+Type=oneshot
+User=@APP_USER@
+WorkingDirectory=@APP_DIR@
+# Separate venv: PyMC never loads into the dashboard. Writes data/bayes_results.json (atomic)
+# and refreshes reports/bayes_report.html. About 95 s on 4 cores, about 1.3 GB peak.
+ExecStart=@APP_DIR@/.venv-bayes/bin/python scripts/bayes_report.py
+Nice=19
+IOSchedulingClass=idle
+CPUSchedulingPolicy=batch
+MemoryMax=2500M
+TimeoutStartSec=30min
+NoNewPrivileges=true
+PrivateTmp=true

@@ -1,0 +1,21 @@
+[Unit]
+Description=Home Power Reliability Monitor (Tapo P100 poller)
+Wants=network-online.target
+After=network-online.target time-sync.target
+
+[Service]
+Type=simple
+User=@APP_USER@
+WorkingDirectory=@APP_DIR@
+EnvironmentFile=-@APP_DIR@/.env
+ExecStart=@APP_DIR@/.venv/bin/python monitor.py
+Restart=always
+RestartSec=5
+# Low priority, small footprint
+Nice=5
+MemoryMax=200M
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

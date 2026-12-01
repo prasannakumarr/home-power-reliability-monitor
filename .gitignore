@@ -1,0 +1,59 @@
+# ---- Secrets: never commit ----------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+id_rsa*
+id_ed25519*
+# cloudflared tunnel credentials / real config (only the .example is tracked)
+cloudflared-config.yml
+systemd/cloudflared-config.yml
+*.cf-credentials.json
+cert.pem
+
+# ---- Personal / runtime data (contains LAN IPs, MAC, device id, history) --
+data/
+logs/
+reports/
+*.db
+*.db-wal
+*.db-shm
+*.db.gz
+*.sqlite
+*.sqlite3
+log.txt
+# un-sanitised photos (EXIF/GPS); only stripped copies in images/ are tracked
+images/_originals/
+
+# ---- Python ----------------------------------------------------------------
+.venv/
+.venv-*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# ---- OS / editor -------------------------------------------------------------
+.DS_Store
+._*
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# ---- Local tooling / downloads -------------------------------------------------
+.claude/
+CLAUDE.local.md
+*.dmg
+*.pkg
+*.zip
+*.tar.gz

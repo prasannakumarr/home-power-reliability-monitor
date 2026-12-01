@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Power Monitor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_v) }}">
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js', v=asset_v) }}"></script>
+</head>
+<body data-tz="{{ tz }}">
+<header class="topbar">
+  <div>
+    <h1>Home Power Monitor</h1>
+    <div class="sub">Tapo P100 reachability as a proxy for mains power · times in {{ tz }}</div>
+  </div>
+  <div id="headline" class="pill pill-unknown">Loading…</div>
+</header>
+
+<main>
+  <!-- ============ live status ============ -->
+  <section class="cards" id="status-cards">
+    <div class="card"><div class="label">Mains power (estimated)</div><div class="value" id="st-power">—</div><div class="hint" id="st-power-hint"></div></div>
+    <div class="card"><div class="label">Plug</div><div class="value" id="st-plug">—</div><div class="hint" id="st-plug-hint"></div></div>
+    <div class="card"><div class="label">Monitoring service</div><div class="value" id="st-monitor">—</div><div class="hint" id="st-monitor-hint"></div></div>
+    <div class="card"><div class="label">Router (on UPS)</div><div class="value" id="st-gw">—</div><div class="hint" id="st-gw-hint"></div></div>
+  </section>
+  <div id="setup-banner" class="banner" hidden></div>
+
+  <!-- ============ range ============ -->
+  <section class="toolbar">
+    <div class="presets" role="group" aria-label="Date range presets">
+      <button data-days="1">Today</button>
+      <button data-days="7">7 d</button>
+      <button data-days="30" class="active">30 d</button>
+      <button data-days="90">90 d</button>
+      <button data-days="365">1 y</button>
+    </div>
+    <label>From <input type="date" id="start"></label>
+    <label>To <input type="date" id="end"></label>
+  </section>
+
+  <!-- ============ metrics ============ -->
+  <h2>Electricity <span class="tag">estimated</span></h2>
+  <section class="metrics" id="metrics-power"></section>
+  <h2>Monitoring system</h2>
+  <section class="metrics" id="metrics-monitor"></section>
+
+  <!-- ============ charts ============ -->
+  <section class="grid">
+    <figure class="panel wide"><figcaption>Outage timeline</figcaption>
+      <div id="timeline" class="timeline"></div>
+      <div class="legend"><span class="sw sw-out"></span>counted outage <span class="sw sw-low"></span>low confidence / unverified network issue <span class="sw sw-fp"></span>false positive <span class="sw sw-gap"></span>monitor not running (unknown)</div>
+    </figure>
+    <figure class="panel"><figcaption id="cap-daily-dur">Daily outage duration (minutes)</figcaption><canvas id="c-daily-dur"></canvas></figure>
+    <figure class="panel"><figcaption id="cap-daily-count">Daily outage count</figcaption><canvas id="c-daily-count"></canvas></figure>
+    <figure class="panel"><figcaption>Outage start time (hour of day)</figcaption><canvas id="c-hour"></canvas></figure>
+    <figure class="panel"><figcaption>Outages by day of week</figcaption><canvas id="c-weekday"></canvas></figure>
+    <figure class="panel"><figcaption>Outage duration distribution</figcaption><canvas id="c-buckets"></canvas></figure>
+    <figure class="panel"><figcaption>Monthly power availability (%)</figcaption><canvas id="c-monthly"></canvas></figure>
+    <figure class="panel wide"><figcaption>Weekday × hour
+        <select id="heat-mode"><option value="counts">outage starts</option><option value="downtime_min">downtime minutes</option></select></figcaption>
+      <div id="heatmap" class="heatmap"></div>
+    </figure>
+  </section>
+
+  <!-- ============ Bayesian long-run outlook (precomputed nightly) ============ -->
+  <h2>Long-run outlook <span class="tag">Bayesian · all history</span></h2>
+  <p class="hint" id="bayes-meta">Loading the long-run analysis…</p>
+  <div id="bayes" hidden>
+    <section class="panel bayes-block">
+      <div class="bayes-head"><h3>How often do outages happen?</h3><span class="upd"></span></div>
+      <div class="metrics" id="bayes-rate"></div>
+      <p class="explain" id="bayes-rate-text"></p>
+    </section>
+    <section class="grid">
+      <figure class="panel wide">
+        <figcaption>Have outages become more frequent? <span class="upd"></span></figcaption>
+        <div class="chart-box"><canvas id="c-b-change"></canvas></div>
+        <div class="metrics" id="bayes-change-m"></div>
+        <p class="explain" id="bayes-change-text"></p>
+      </figure>
+      <figure class="panel">
+        <figcaption>How long do outages last? <span class="upd"></span></figcaption>
+        <div class="chart-box"><canvas id="c-b-dur"></canvas></div>
+        <div class="metrics" id="bayes-dur-m"></div>
+        <p class="explain" id="bayes-dur-text"></p>
+      </figure>
+      <figure class="panel">
+        <figcaption>When during the day do outages start? <span class="upd"></span></figcaption>
+        <div class="chart-box"><canvas id="c-b-tod"></canvas></div>
+        <div class="metrics" id="bayes-tod-m"></div>
+        <p class="explain" id="bayes-tod-text"></p>
+      </figure>
+    </section>
+    <p class="footnote">
+      <strong>How to read this section.</strong> These estimates use all monitoring history (not the date range above)
+      and are recalculated once a day. A <em>likely range</em> is a 90% credible interval: given the data so far,
+      there is a 90% chance the true value lies inside it. Ranges are wide while the history is short and narrow as
+      data builds up. Method: Bayesian models fitted with PyMC.
+    </p>
+  </div>
+
+  <!-- ============ events ============ -->
+  <h2>Outage events</h2>
+  <div class="table-wrap">
+    <table id="events">
+      <thead><tr><th>#</th><th>Start</th><th>End</th><th>Duration</th><th>Type</th><th>Confidence</th><th>Verification</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <p class="footnote">
+    Plug unreachability is a <em>proxy</em> for a mains failure, not a measurement: Wi-Fi faults or firmware
+    restarts can look the same. Start/end times are midpoint estimates between the last good and first failed
+    checks (± the uncertainty shown). Periods when the monitor itself was not running are <strong>unknown</strong>
+    and are excluded from availability, never counted as uptime or downtime.
+  </p>
+</main>
+
+<dialog id="ev-dialog">
+  <form method="dialog">
+    <h3 id="ev-title">Event</h3>
+    <dl id="ev-details"></dl>
+    <menu><button value="close" class="primary">Close</button></menu>
+  </form>
+</dialog>
+
+<footer>v{{ version }}</footer>
+<script src="{{ url_for('static', filename='dashboard.js', v=asset_v) }}"></script>
+</body>
+</html>

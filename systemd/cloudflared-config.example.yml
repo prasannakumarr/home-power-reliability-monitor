@@ -1,0 +1,12 @@
+# Example /etc/cloudflared/config.yml for exposing the dashboard publicly.
+# Optional: the dashboard is LAN-only by default. Replace the placeholders:
+#   <TUNNEL_ID>        from `cloudflared tunnel create <name>`
+#   power.example.org  your own hostname (also put it in .env as
+#                      POWER_MONITOR_PUBLIC_HOSTNAMES so the API hides LAN details)
+# The credentials JSON is a secret: keep it in /etc/cloudflared, never in this repo.
+tunnel: <TUNNEL_ID>
+credentials-file: /etc/cloudflared/<TUNNEL_ID>.json
+ingress:
+  - hostname: power.example.org
+    service: http://localhost:8080
+  - service: http_status:404

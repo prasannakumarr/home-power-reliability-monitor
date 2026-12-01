@@ -1,0 +1,19 @@
+[Unit]
+Description=Home Power Reliability Monitor — web dashboard (waitress)
+After=network-online.target power-monitor.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@APP_USER@
+WorkingDirectory=@APP_DIR@
+ExecStart=@APP_DIR@/.venv/bin/waitress-serve --host 0.0.0.0 --port 8080 --threads 4 app:app
+Restart=always
+RestartSec=5
+Nice=10
+MemoryMax=200M
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

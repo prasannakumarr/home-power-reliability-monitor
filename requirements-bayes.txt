@@ -1,0 +1,8 @@
+# Offline Bayesian report only (scripts/bayes_report.py). Separate venv: .venv-bayes
+# The dashboard does NOT use these; see requirements.txt for the service.
+arviz==1.3.0
+matplotlib==3.11.2
+numpy==2.5.5
+pymc==6.4.0
+pytensor==3.3.8
+scipy==1.18.1

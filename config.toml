@@ -1,0 +1,34 @@
+# Home Power Reliability Monitor — non-secret settings.
+# Credentials go in .env (TAPO_USERNAME / TAPO_PASSWORD), never here.
+
+[monitor]
+backend = "kasa"                # "kasa" = real Tapo P100, "simulated" = fake plug for testing
+poll_interval_s = 10
+probe_timeout_s = 5
+failure_threshold = 3           # consecutive failed checks -> SUSPECTED_OUTAGE
+recovery_threshold = 2          # consecutive good checks  -> back ONLINE
+rediscovery_interval_s = 60     # while unreachable, broadcast-discover at most this often
+discovery_timeout_s = 5
+check_gateway = true            # ping the router when the plug is silent (network vs power)
+gateway = ""                    # "" = auto-detect from default route
+max_observation_gap_s = 45      # longer gaps between checks = monitoring downtime (UNKNOWN)
+device_boot_delay_s = 3         # calibrated 2026-11-07: plug answers ~2.6-3.8 s after power returns
+min_confident_outage_s = 60
+
+[device]
+device_id = ""                  # optional pin; normally chosen via scripts/discover_devices.py
+alias = ""                      # optional: select the plug by its Tapo-app name
+
+[dashboard]
+host = "0.0.0.0"
+port = 8080
+timezone = "Asia/Kolkata"
+
+[storage]
+db_path = "data/power_monitor.db"
+observation_retention_days = 0  # 0 = keep raw observations forever (~300 MB/year at 10 s)
+backup_dir = "data/backups"
+backup_keep = 5
+
+[analytics]
+min_day_coverage = 0.9          # monitoring coverage needed to count an "outage-free day"
